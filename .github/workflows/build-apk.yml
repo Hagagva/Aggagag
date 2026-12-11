@@ -17,9 +17,14 @@ jobs:
 
       - name: Clone Official Shizuku Source
         run: |
-          git config --global url."https://github.com/".insteadOf "git@github.com:"
-          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
-          git clone --recursive https://github.com/RikkaApps/Shizuku.git
+          git clone https://github.com/RikkaApps/Shizuku.git
+          cd Shizuku
+          sed -i 's|git@github.com:|https://github.com/|g' .gitmodules
+          git submodule sync
+          git submodule update --init
+          find . -name ".gitmodules" -exec sed -i 's|git@github.com:|https://github.com/|g' {} +
+          git submodule sync --recursive
+          git submodule update --init --recursive
 
       - name: Accept Android SDK Licenses
         run: |
