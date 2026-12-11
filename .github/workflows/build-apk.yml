@@ -17,6 +17,8 @@ jobs:
 
       - name: Clone Official Shizuku Source
         run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
           git clone --recursive https://github.com/RikkaApps/Shizuku.git
 
       - name: Accept Android SDK Licenses
