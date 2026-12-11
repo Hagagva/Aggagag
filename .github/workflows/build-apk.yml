@@ -1,4 +1,4 @@
-name: Build MyShizuku APKs
+name: Build Full Shizuku APK
 
 on:
   push:
@@ -15,165 +15,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Create Project Files
+      - name: Clone Official Shizuku Source
         run: |
-          mkdir -p app/src/main/java/com/myshizuku/app
-          mkdir -p app/src/main/res/drawable
+          git clone --recursive https://github.com/RikkaApps/Shizuku.git
 
-          cat << 'EOF' > settings.gradle
-          pluginManagement {
-              repositories {
-                  google()
-                  mavenCentral()
-                  gradlePluginPortal()
-              }
-          }
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-              repositories {
-                  google()
-                  mavenCentral()
-              }
-          }
-          rootProject.name = "MyShizuku"
-          include ':app'
-          EOF
-
-          cat << 'EOF' > build.gradle
-          plugins {
-              id 'com.android.application' version '8.5.0' apply false
-          }
-          EOF
-
-          cat << 'EOF' > gradle.properties
-          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
-          android.useAndroidX=true
-          android.nonTransitiveRClass=true
-          EOF
-
-          cat << 'EOF' > app/build.gradle
-          plugins {
-              id 'com.android.application'
-          }
-
-          android {
-              namespace 'com.myshizuku.app'
-              compileSdk 34
-
-              defaultConfig {
-                  applicationId "com.myshizuku.app"
-                  minSdk 26
-                  targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
-              }
-
-              buildTypes {
-                  release {
-                      minifyEnabled false
-                  }
-              }
-              compileOptions {
-                  sourceCompatibility JavaVersion.VERSION_17
-                  targetCompatibility JavaVersion.VERSION_17
-              }
-          }
-          EOF
-
-          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path
-                  android:fillColor="#3F51B5"
-                  android:pathData="M12,2L2,7l10,5 10,-5 -10,-5zM2,17l10,5 10,-5M2,12l10,5 10,-5"/>
-          </vector>
-          EOF
-
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application
-                  android:allowBackup="true"
-                  android:icon="@drawable/ic_launcher"
-                  android:label="MyShizuku"
-                  android:theme="@android:style/Theme.Material.Light.DarkActionBar">
-                  <activity
-                      android:name=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
-          EOF
-
-          cat << 'EOF' > app/src/main/java/com/myshizuku/app/MainActivity.java
-          package com.myshizuku.app;
-
-          import android.app.Activity;
-          import android.content.Intent;
-          import android.os.Bundle;
-          import android.provider.Settings;
-          import android.view.Gravity;
-          import android.widget.Button;
-          import android.widget.LinearLayout;
-          import android.widget.TextView;
-
-          public class MainActivity extends Activity {
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-
-                  LinearLayout layout = new LinearLayout(this);
-                  layout.setOrientation(LinearLayout.VERTICAL);
-                  layout.setGravity(Gravity.CENTER);
-                  layout.setPadding(48, 48, 48, 48);
-
-                  TextView title = new TextView(this);
-                  title.setText("MyShizuku");
-                  title.setTextSize(26);
-                  title.setGravity(Gravity.CENTER);
-                  layout.addView(title);
-
-                  TextView status = new TextView(this);
-                  status.setText("\nجاهز للتشغيل عبر تصحيح الأخطاء اللاسلكي\n");
-                  status.setTextSize(16);
-                  status.setGravity(Gravity.CENTER);
-                  layout.addView(status);
-
-                  Button devBtn = new Button(this);
-                  devBtn.setText("فتح خيارات المطور");
-                  devBtn.setOnClickListener(v -> {
-                      try {
-                          startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
-                      } catch (Exception e) {
-                          startActivity(new Intent(Settings.ACTION_SETTINGS));
-                      }
-                  });
-                  layout.addView(devBtn);
-
-                  setContentView(layout);
-              }
-          }
-          EOF
-
-      - name: Build Debug APK
+      - name: Accept Android SDK Licenses
         run: |
-          gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk MyShizuku-debug.apk
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
-      - name: Upload APK Artifact
+      - name: Build Full Shizuku APK
+        working-directory: Shizuku
+        run: |
+          chmod +x gradlew
+          ./gradlew :manager:assembleDebug --no-daemon
+
+      - name: Upload Shizuku APK
         uses: actions/upload-artifact@v4
         with:
-          name: MyShizuku-Built-APKs
-          path: MyShizuku-debug.apk
+          name: Shizuku-Full-APK
+          path: Shizuku/manager/build/outputs/apk/debug/*.apk
